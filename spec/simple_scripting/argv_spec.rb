@@ -554,6 +554,38 @@ module SimpleScripting
           described_class.decode(123, arguments: [], output: output_buffer)
         }.to raise_error(RuntimeError, "Unrecognized value: 123")
       end
+
+      it "should support a frozen definition" do
+        decoder_params = {
+          'command1' => ['arg1', { long_help: 'This is the long help.' }.freeze].freeze,
+          output:     output_buffer,
+          arguments:  ['command1', 'value1'],
+        }.freeze
+
+        actual_result = described_class.decode(decoder_params)
+
+        expected_result = ['command1', arg1: 'value1']
+
+        expect(actual_result).to eql(expected_result)
+      end
+
+      it "should not modify the definition, so that it can be reused" do
+        arguments = []
+
+        decoder_params = {
+          'command1' => ['arg1', long_help: 'This is the long help.'],
+          output:     output_buffer,
+          arguments:  arguments,
+        }
+
+        2.times do
+          arguments.replace(['command1', '-h'])
+
+          described_class.decode(decoder_params)
+        end
+
+        expect(output_buffer.string.scan('This is the long help.').size).to eql(2)
+      end
     end # describe 'Definition/options handling'
   end # describe Argv
 end # module SimpleScripting

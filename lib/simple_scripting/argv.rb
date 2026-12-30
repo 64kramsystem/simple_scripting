@@ -89,6 +89,10 @@ module SimpleScripting
     def decode_definition_and_options(definition_and_options)
       # Only a hash (commands)
       if definition_and_options.size == 1 && definition_and_options.first.is_a?(Hash)
+        # Work on a copy, since the options are removed; the input must not be modified.
+        #
+        definition_and_options = [definition_and_options.first.dup]
+
         options = definition_and_options.first.each_with_object({}) do |(key, value), current_options|
           current_options[key] = definition_and_options.first.delete(key) if key.is_a?(Symbol)
         end
@@ -155,8 +159,8 @@ module SimpleScripting
         commands_stack << command
 
         if command_params_definition.last.is_a?(Hash)
-          internal_params = command_params_definition.pop # only long_help is here, if present
-          long_help = internal_params.delete(:long_help)
+          *command_params_definition, internal_params = command_params_definition # only long_help is here, if present
+          long_help = internal_params[:long_help]
         end
 
         [
